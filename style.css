@@ -8,3 +8,12 @@
 @media print{nav,.controls,.actions,.switch,.btn,footer a{display:none}.scroll{max-height:none;overflow:visible}.grid{display:block}.panel{break-inside:avoid}.wrap{width:100%}body{background:white}*{print-color-adjust:exact}}
 .loc{border:1px solid #d2e3e4;position:absolute;top:12px;left:12px;border-radius:7px;background:#fff;color:#163f4c;font-size:12px;padding:6px 9px;font-weight:700;pointer-events:none}.north{pointer-events:none}.mapbox svg{margin-top:36px}.mapbox{padding-bottom:6px}.loc{top:6px}.north{top:6px}.panel h2{max-width:100%}h1{text-wrap:balance}.btn:focus-visible{outline:3px solid #da6e3d}
 @media(min-width:1200px){.mapbox svg{margin-top:0}.loc{top:13px}.north{top:13px}}
+
+.pubChoices{display:flex;flex-wrap:wrap;gap:8px;padding:8px 20px 18px;border-bottom:1px solid #dae5e7}
+.pubChoices button{font:inherit;font-size:14px;font-weight:600;padding:10px 14px;border:1px solid #b5ced0;background:#fff;color:#1b365d;border-radius:8px;cursor:pointer}
+.pubChoices button:hover{background:#e5f5f1}
+.pubChoices button.active{background:#0f6a66;color:white;border-color:#0f6a66}
+.publications .actions{display:flex;flex-wrap:wrap;gap:8px}
+.publications h3{padding:0;margin:0}
+.publications .row{flex-wrap:wrap;gap:12px}
+@media(max-width:620px){.pubChoices{display:grid;grid-template-columns:1fr 1fr;padding:8px}.pubChoices button{padding:8px 4px;font-size:13px}.publications .actions .btn{font-size:12px;padding:8px}}

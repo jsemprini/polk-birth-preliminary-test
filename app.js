@@ -2,15 +2,15 @@
 const $=id=>document.getElementById(id), num=n=>n.toLocaleString('en-US'), pages=['Overview','ZIP map','Trends','Tables','Report'];
 const info={
  Late:['Late or no prenatal care','First visit at 28 weeks or later, or no care. Includes multiple births.',[2,3,4,6],'The largest numbers of births with late or no care were in 50315, 50317, 50310 and 50314. Review appointment availability alongside local rates.'],
- Smoking:['First-trimester smoking','Any reported cigarette use during the first trimester. Includes multiple births.',[2,4,6,9],'In the historical six ZIPs, 492 of 946 births with first-trimester smoking and known WIC status also recorded WIC participation. This suggests an opportunity for voluntary referrals.'],
+ Smoking:['First-trimester smoking','Any reported cigarette use during the first trimester. Includes multiple births.',[2,4,6,9],'Countywide, WIC participation was recorded for 853 of 1,700 births involving first-trimester cigarette smoking with known WIC status (50.2%). Offer a voluntary connection to a quit coach at WIC and prenatal visits.'],
  PTB:['Preterm birth','Delivery before 37 completed weeks. Singleton births only.',[6,8,9,10],'50314 and 50316 had elevated preterm percentages after screening. High-volume ZIPs can also have a substantial number of preterm births even with rates close to the county average.'],
  LBW:['Low birth weight','Birth weight below 2,500 grams. Singleton births only.',[4,5,6,8],'50309 had the highest observed percentage, based on 30 of 324 births. Only 50314 met the statistical threshold. Low birth weight and preterm birth can overlap.']
 };
-const colors=['#d7f0e9','#91d5c5','#46b4a6','#147e7f','#064a59'],series={County:'Polk County',Six:'Historical six',Other:'Other 23'},sc=['#006a65','#b34a1f','#4762ad'];
+const colors=['#d7f0e9','#91d5c5','#46b4a6','#147e7f','#064a59'],series={County:'Polk County'},sc=['#006a65','#b34a1f','#4762ad'];
 const keys=Object.keys(stats),zips=Object.keys(stats.Late.z),params=new URLSearchParams(location.search);
-let page=Math.max(0,pages.indexOf(params.get('view'))),metric=keys.includes(params.get('m'))?params.get('m'):'Late',zip=zips.includes(params.get('zip'))?params.get('zip'):'50314',tech=params.has('stat'),ci=params.has('ci'),zoom=false,tab='ZIP codes',order=2,dir=-1,filter='',byCount=false,which='report',visible=new Set(Object.keys(series)),period='all';
+let page=Math.max(0,pages.indexOf(params.get('view'))),metric=params.get('m')==='Smoke'?'Smoking':keys.includes(params.get('m'))?params.get('m'):'Late',zip=zips.includes(params.get('zip'))?params.get('zip'):'50314',tech=params.has('stat'),ci=params.has('ci'),zoom=false,tab='ZIP codes',order=2,dir=-1,filter='',byCount=false,which='report',visible=new Set(Object.keys(series)),period='recent';
 const fmt=(v,d=1)=>v.toFixed(d)+'%', rate=v=>v?fmt(v[2],tech?2:1)+(v[0]<20?'*':''):'Withheld',interval=v=>v?fmt(v[3],tech?2:1)+' – '+fmt(v[4],tech?2:1):'—',qual=v=>v!=null&&v[5]<.05,qfmt=v=>v<.001?'&lt;0.001':v.toFixed(3);
-const D=()=>stats[metric], I=()=>info[metric], cnt=v=>num(v[0])+' of '+num(v[1]), strength=v=>!v?'Withheld':qual(v)?'Elevated':'Inconclusive';
+const D=()=>stats[metric], I=()=>info[metric], cnt=v=>num(v[0])+' of '+num(v[1]), strength=v=>!v?'Withheld':qual(v)?'Elevated':'Threshold not met';
 function button(attr,key,text,on,cl=''){return '<button class="'+cl+(on?' active':'')+'" data-'+attr+'="'+key+'"'+(on==null?'':' aria-pressed="'+on+'"')+'>'+text+'</button>'}
 function select(id,choices,current,label){return '<select id="'+id+'" aria-label="'+label+'">'+choices.map(([k,n])=>'<option value="'+k+'" '+(k===current?'selected':'')+'>'+n+'</option>').join('')+'</select>'}
 function spark(m,on){
@@ -61,7 +61,7 @@ function overview(){
 }
 function gridTable(head,rows){return '<div class="scroll"><table><thead><tr>'+head.map(x=>'<th scope="col">'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'}
 
-const groupsNote='Historical six: 50313, 50314, 50315, 50316, 50317 and 50320. The other 23 are the remaining qualifying ZIPs. County figures include births outside these groups.';
+const groupsNote='County estimates include residents outside the 29 comparison ZIP codes. Each year uses births with known status for the selected measure.';
 function trends(){
  let years=Object.keys(D().years).filter(y=>period==='all'||+y>=2020), lines=Object.keys(series).filter(k=>visible.has(k));
  let max=Math.ceil(Math.max(...years.flatMap(y=>lines.map(k=>D().years[y][k][ci?4:2])))/5)*5;
@@ -78,7 +78,7 @@ function trends(){
  let yr0=years[0];
  return '<section class="panel"><div class="row"><h2>'+I()[0]+' · '+yr0+'–2024</h2>'+select('period',[['all','All comparable years'],['recent','2020–2024']],period,'Time period')+'</div><p class="sub">'+I()[1]+' The cards above show the five-year period.</p><div class="chips pad">'+Object.keys(series).map((k,i)=>button('line',k,'<i class="dot" style="background:'+sc[i]+'"></i> '+series[k],visible.has(k))).join('')+'</div><div class="wide"><svg role="group" aria-label="Annual percentages" class="chart" viewBox="0 0 902 350">'+svg+'</svg></div><p class="note">'+(ci?'Shading shows 95% Wilson confidence intervals. ':'')+groupsNote+'</p><div class="call">'+lines.map(k=>series[k]+': '+rate(D().years[yr0][k])+' in '+yr0+' to '+rate(D().years[2024][k])+' in 2024.').join(' ')+'</div></section><section class="panel"><div class="row"><h2>Annual estimates</h2><button class="minor" data-tab="Annual">Detailed table →</button></div>'+gridTable(['Year',...lines.map(k=>series[k])],years.map(yr=>[yr,...lines.map(k=>{let v=D().years[yr][k];return rate(v)+(ci?' ('+interval(v)+')':'')})]))+'</section>'
 }
-const tabs=['ZIP codes','Area groups','Race & ethnicity','Annual'];
+const tabs=['ZIP codes','County','Race & ethnicity','Annual'];
 function tableData(){
  let detailed=tech&&tab==='ZIP codes', labels=['ZIP code','Area','Maternal group','Year · area'];
  let cols=[[labels[tabs.indexOf(tab)],-1],['Share',2],...(ci?[['95% lower',3],['95% upper',4]]:[]),['Events',0],['Known',1],...(tab==='ZIP codes'?[['Screen',8]]:[]),...(detailed?[['O / E',6],['q value',5],['Smoothed',7]]:[])];
@@ -106,9 +106,18 @@ function tableBody(){
  return rows.length?gridTable(cols.map(([n,i])=>button('sort',i,n+(order===i?dir<0?' ↓':' ↑':' ↕'))),rows.map(([k,v])=>cols.map(([,i])=>value(k,v,i)))):'<p class="pad">No results. Try a different search.</p>'
 }
 function tables(){return '<section class="panel"><div class="row"><h2>'+I()[0]+'</h2><button data-csv="1" class="btn">Download CSV ↓</button></div><p class="sub">'+I()[1]+'</p><div class="row pad"><div class="chips">'+tabs.map(n=>button('tab',n,n,n===tab)).join('')+'</div><input type="search" id="find" aria-label="Search table" placeholder="Filter rows…"></div><div id="results">'+tableBody()+'</div><p class="note">'+(tab===tabs[2]?'NH = non-Hispanic. Hispanic includes any race. Unknown race or ethnicity is excluded.':tab===tabs[0]?'Select a ZIP to open its profile. Asterisks indicate 10–19 events. Withheld rates and counts are excluded from the export.':groupsNote)+'</p></section>'}
+const publications=[
+ ['report','Integrated report',19,'Executive summary and four chapters on geographic differences, outcomes, prenatal care and cigarette smoking. The 90-day plan starts on page 19.'],
+ ['priority-zips','Priority ZIP codes',2,'Compare overlapping concerns with resident birth counts to plan outreach and assess staffing.'],
+ ['birth-outcomes','Birth outcomes',2,'Preterm birth and low birth weight among singleton births.'],
+ ['prenatal-care','Prenatal care',2,'Where care started late or families went without care, and how to investigate delays.'],
+ ['cigarette-smoking','Cigarette smoking',2,'First-trimester smoking, local differences and opportunities for voluntary coaching.'],
+ ['technical-appendix','Technical appendix',14,'Methods, field definitions, limitations, uncertainty and results for all 29 ZIP codes.']
+];
 function docs(){
- const file=which+'.pdf';
- return '<section class="panel"><div class="row"><div class="chips">'+button('doc','summary','Executive summary',which==='summary')+button('doc','report','Full report',which==='report')+'</div><div class="actions"><a class="btn" target="_blank" href="'+file+'">Open PDF ↗</a><a class="btn primary" download href="'+file+'">Download ↓</a></div></div><p class="sub pad">'+(which==='summary'?'Two-page brief on outreach, appointment capacity and supporting families.':'18 pages · Maps on pages 2–5, trends and disparities on pages 6–9, technical appendix on pages 10–18.')+' Documents retain the original presentation. Dashboard controls apply to the interactive views.</p><object class="doc" data="'+file+'" type="application/pdf" aria-label="Selected document"><a href="'+file+'">Read the selected document</a></object></section>'
+ const [id,label,count,detail]=publications.find(x=>x[0]===which)||publications[0];
+ const file=id+'.pdf?v=3';
+ return '<section class="panel publications"><div class="row"><h2>Publications</h2><strong>December 2026 · v3</strong></div><div class="pubChoices">'+publications.map(([key,title])=>button('doc',key,title,id===key)).join('')+'</div><div class="row"><h3>'+label+' · '+count+' pages</h3><div class="actions"><a class="btn" target="_blank" rel="noopener" href="'+file+'">Open PDF ↗</a><a class="btn primary" download href="'+file+'">Download PDF</a><a class="btn" download href="'+id+'.docx?v=3">Download Word</a></div></div><p class="sub pad">'+detail+'</p><object class="doc" data="'+file+'" type="application/pdf" aria-label="'+label+'"><a href="'+file+'">Open '+label+'</a></object></section>'
 }
 function methods(){return '<section class="panel"><h3>How to read these figures</h3><p class="note pad">The four cards show county percentages among births with known status. Mini charts show each annual pattern from 2020 to 2024 on its own scale. Preterm and low-weight births can overlap. Estimates describe births, not causes or clinic quality. '+(metric==='Late'?'Care timing is estimated from month-level dates. Comparable no-care coding begins in 2015. Recent recording changes remain under review. ':'')+'ZIP rates with 1–9 events or non-events are withheld. An asterisk marks 10–19 events. Unrated areas fall outside the 29 ZIPs. An elevated ZIP passed the statistical screen against the rest of Polk County. An inconclusive result does not establish equal rates.</p>'+
  (tech||ci?'<p class="note">95% Wilson intervals assume independent births. The ZIP screen uses one-sided Fisher exact tests with Benjamini–Hochberg correction across tested ZIPs and indicators in the same cohort (q &lt; 0.05). O / E divides observed events by expected events using county age-specific rates. Smoothed shares use empirical Bayes beta-binomial estimates. Maps show crude percentages. Annual and group results are descriptive.</p>':'')+'<p class="note">Source: Iowa HHS, DSA2018-30. Geography: 2020 Census ZIP Code Tabulation Areas clipped to Polk County. <a target="_blank" href="report.pdf#page=10">Technical appendix ↗</a></p></section>'}
@@ -158,6 +167,6 @@ function tip(e){
 }
 document.addEventListener('pointermove',tip);document.addEventListener('focusin',tip);document.addEventListener('pointerout',()=>{$('tip').hidden=true});document.addEventListener('keydown',e=>{if(e.key==='Escape')$('tip').hidden=true});
 if(page===1)zoom=areas[zip][1]>102&&areas[zip][1]<262&&areas[zip][2]>211&&areas[zip][2]<409;
-if(params.get('doc')==='summary')which='summary';
+if(params.get('doc')==='summary')which='priority-zips';else if(publications.some(x=>x[0]===params.get('doc')))which=params.get('doc');
 render();
 
